@@ -1,0 +1,1246 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Timer</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 24px 16px;
+    background: #f3f4f1;
+    color: #252923;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 760px;
+    margin: 0 auto;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+}
+
+h1 {
+    font-size: 20px;
+    letter-spacing: 1px;
+}
+
+button, input, select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    border-radius: 7px;
+    padding: 11px 17px;
+    background: #35483d;
+    color: white;
+}
+
+button.secondary {
+    background: #e4e8e2;
+    color: #303a32;
+}
+
+button.danger {
+    background: #a44747;
+    color: white;
+}
+
+button:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.timer-card {
+    text-align: center;
+    background: white;
+    padding: 30px 20px;
+    border-radius: 13px;
+    margin-bottom: 18px;
+}
+
+#timer {
+    font-size: clamp(42px, 10vw, 66px);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 2px;
+}
+
+#status {
+    color: #7c857d;
+    font-size: 12px;
+    margin-top: 8px;
+    letter-spacing: 1px;
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 23px;
+}
+
+.mode-area {
+    margin-top: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: 13px;
+}
+
+select, input {
+    border: 1px solid #d7ddd6;
+    border-radius: 6px;
+    padding: 9px;
+    background: white;
+    color: #303a32;
+    min-width: 0;
+}
+
+.photo-section {
+    background: white;
+    padding: 16px;
+    border-radius: 13px;
+    margin-bottom: 18px;
+}
+
+.photo-frame {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    background: #e8ebe6;
+    border-radius: 9px;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#mainPhoto {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    transition: opacity .35s ease;
+}
+
+.photo-placeholder {
+    color: #929b91;
+    font-size: 14px;
+}
+
+.photo-info {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 15px;
+    font-size: 13px;
+}
+
+.progress-track {
+    height: 7px;
+    background: #e8ebe6;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 11px;
+}
+
+#progress {
+    height: 100%;
+    width: 0%;
+    background: #638b72;
+    transition: width .3s;
+}
+
+.section {
+    background: white;
+    padding: 20px;
+    border-radius: 13px;
+    margin-bottom: 18px;
+}
+
+.section h2 {
+    font-size: 16px;
+    margin: 0 0 17px;
+}
+
+.settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 13px;
+    font-size: 13px;
+}
+
+.photo-item {
+    border: 1px solid #e1e5df;
+    border-radius: 9px;
+    padding: 12px;
+    margin-bottom: 12px;
+}
+
+.photo-item-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.photo-thumb {
+    width: 76px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 5px;
+    background: #e8ebe6;
+}
+
+.photo-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.photo-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.photo-fields label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    color: #697269;
+}
+
+.photo-fields input,
+.photo-fields select {
+    width: 100%;
+}
+
+.photo-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 7px;
+    margin-top: 10px;
+}
+
+.photo-actions button {
+    padding: 7px 11px;
+    font-size: 12px;
+}
+
+.upload-area {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-bottom: 15px;
+}
+
+.upload-area input[type="file"] {
+    max-width: 100%;
+    font-size: 12px;
+}
+
+.url-area {
+    display: flex;
+    gap: 8px;
+}
+
+.url-area input {
+    flex: 1;
+    width: 100%;
+}
+
+.hint {
+    color: #899187;
+    font-size: 11px;
+    line-height: 1.5;
+    margin-top: 7px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.debug-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.debug-controls input {
+    width: 100px;
+}
+
+footer {
+    text-align: center;
+    color: #929990;
+    font-size: 11px;
+    padding: 12px;
+}
+
+@media(max-width: 480px) {
+    body { padding: 15px 10px; }
+    .timer-card { padding: 25px 10px; }
+    .section { padding: 15px; }
+    .photo-fields { grid-template-columns: 1fr 1fr; }
+    .controls button { flex: 1; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+    <h1>STUDY TIMER</h1>
+    <button class="secondary" id="settingsToggle">Settings</button>
+</header>
+
+<main>
+    <section class="timer-card">
+        <div id="timer">00:00:00</div>
+        <div id="status">READY</div>
+
+        <div class="controls">
+            <button id="startBtn">Start</button>
+            <button id="pauseBtn" class="secondary" disabled>Pause</button>
+            <button id="resumeBtn" class="secondary" disabled>Resume</button>
+            <button id="resetBtn" class="danger">Reset</button>
+        </div>
+
+        <div class="mode-area">
+            <label for="decreaseMode">Decrease Mode</label>
+            <select id="decreaseMode">
+                <option value="1">x1</option>
+                <option value="0.5">x0.5</option>
+            </select>
+        </div>
+    </section>
+
+    <section class="photo-section">
+        <div class="photo-frame" id="photoFrame">
+            <div class="photo-placeholder" id="photoPlaceholder">
+                Add a photo in Settings
+            </div>
+            <img id="mainPhoto" class="hidden" alt="Study milestone">
+        </div>
+
+        <div class="photo-info">
+            <span id="photoTitle">No photo</span>
+            <span id="nextMilestone">No milestone</span>
+        </div>
+
+        <div class="progress-track">
+            <div id="progress"></div>
+        </div>
+    </section>
+
+    <section class="section">
+        <h2>Study Progress</h2>
+        <div class="settings-row">
+            <span>Total Study Time</span>
+            <strong id="totalDisplay">00:00:00</strong>
+        </div>
+        <div class="settings-row">
+            <span>Current Milestone</span>
+            <strong id="milestoneDisplay">-</strong>
+        </div>
+        <div class="settings-row">
+            <span>Next Milestone</span>
+            <strong id="nextDisplay">-</strong>
+        </div>
+    </section>
+
+    <section class="section hidden" id="settingsPanel">
+        <h2>Photo Settings</h2>
+
+        <div class="upload-area">
+            <input type="file" id="fileInput" accept="image/*" multiple>
+        </div>
+
+        <div class="hint">
+            Upload photos directly from your device. Multiple images can be selected.
+        </div>
+
+        <div style="margin-top:22px">
+            <label style="font-size:13px;font-weight:bold">
+                Add from Image URL
+            </label>
+            <div class="url-area" style="margin-top:8px">
+                <input id="imageUrl" type="url"
+                    placeholder="https://raw.githubusercontent.com/...">
+                <button id="addUrlBtn">Add</button>
+            </div>
+            <div class="hint">
+                Use a direct image URL. For GitHub, use the raw image URL rather than the file page URL.
+            </div>
+        </div>
+
+        <div style="margin-top:25px">
+            <h2>Milestones</h2>
+            <div id="photoList"></div>
+        </div>
+
+        <button class="secondary" id="exportBtn">Export Backup</button>
+        <button class="secondary" id="importBtn">Import Backup</button>
+        <input type="file" id="backupInput" accept=".json,application/json" class="hidden">
+    </section>
+
+    <section class="section">
+        <h2>Debug Mode</h2>
+        <div class="settings-row">
+            <span>Debug Controls</span>
+            <label>
+                <input type="checkbox" id="debugToggle">
+                Enable
+            </label>
+        </div>
+
+        <div id="debugPanel" class="hidden">
+            <div class="settings-row">
+                <label for="debugAmount">Amount (minutes)</label>
+                <input type="number" id="debugAmount"
+                    value="30" min="1" step="1" style="width:100px">
+            </div>
+
+            <div class="debug-controls">
+                <button id="debugAdd">+ Add Time</button>
+                <button class="secondary" id="debugSubtract">− Subtract Time</button>
+                <button class="secondary" id="debugStage">Next Photo</button>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer>
+    Study Timer · Your progress, your journey.
+</footer>
+</div>
+
+<script>
+const STORAGE_KEY = "study_timer_v1";
+
+let db;
+let photos = [];
+let totalSeconds = 0;
+let running = false;
+let lastStart = null;
+let pausedAt = null;
+let decreaseMode = 1;
+let displayedPhotoId = null;
+let currentObjectURL = null;
+
+const $ = id => document.getElementById(id);
+
+function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        totalSeconds,
+        running,
+        lastStart,
+        pausedAt,
+        decreaseMode,
+        photos
+    }));
+}
+
+function loadState() {
+    try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!data) return;
+
+        totalSeconds = Math.max(0, Number(data.totalSeconds) || 0);
+        running = !!data.running;
+        lastStart = data.lastStart || null;
+        pausedAt = data.pausedAt || null;
+        decreaseMode = data.decreaseMode === 0.5 ? 0.5 : 1;
+        photos = Array.isArray(data.photos) ? data.photos : [];
+
+        if (running && !lastStart) {
+            running = false;
+        }
+
+        $("decreaseMode").value = String(decreaseMode);
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+function openDatabase() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open("StudyTimerImages", 1);
+
+        request.onupgradeneeded = event => {
+            const database = event.target.result;
+
+            if (!database.objectStoreNames.contains("images")) {
+                database.createObjectStore("images", {
+                    keyPath: "id"
+                });
+            }
+        };
+
+        request.onsuccess = () => {
+            db = request.result;
+            resolve(db);
+        };
+
+        request.onerror = () => reject(request.error);
+    });
+}
+
+function saveImage(id, blob) {
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction("images", "readwrite");
+
+        transaction.objectStore("images").put({
+            id,
+            blob
+        });
+
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+    });
+}
+
+function getImage(id) {
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction("images", "readonly");
+        const request = transaction.objectStore("images").get(id);
+
+        request.onsuccess = () => {
+            resolve(request.result ? request.result.blob : null);
+        };
+
+        request.onerror = () => reject(request.error);
+    });
+}
+
+function deleteImage(id) {
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction("images", "readwrite");
+        transaction.objectStore("images").delete(id);
+
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+    });
+}
+
+function makeId() {
+    return "photo_" + Date.now() + "_" +
+        Math.random().toString(36).slice(2, 8);
+}
+
+function getCurrentSeconds() {
+    if (!running || !lastStart) return totalSeconds;
+
+    return totalSeconds +
+        Math.max(0, (Date.now() - lastStart) / 1000);
+}
+
+function formatTime(seconds) {
+    seconds = Math.max(0, Math.floor(seconds));
+
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = seconds % 60;
+
+    return [h, m, s]
+        .map(n => String(n).padStart(2, "0"))
+        .join(":");
+}
+
+function startTimer() {
+    if (running || pausedAt) return;
+
+    running = true;
+    lastStart = Date.now();
+
+    saveState();
+    updateUI();
+}
+
+function pauseTimer() {
+    if (!running) return;
+
+    totalSeconds = getCurrentSeconds();
+    running = false;
+    lastStart = null;
+    pausedAt = Date.now();
+
+    saveState();
+    updateUI();
+}
+
+function resumeTimer() {
+    if (running || !pausedAt) return;
+
+    const pauseDuration =
+        Math.max(0, (Date.now() - pausedAt) / 1000);
+
+    totalSeconds = Math.max(
+        0,
+        totalSeconds - pauseDuration * decreaseMode
+    );
+
+    pausedAt = null;
+    running = true;
+    lastStart = Date.now();
+
+    saveState();
+    updateUI();
+}
+
+async function resetTimer() {
+    if (!confirm("Reset the entire study timer?")) return;
+    if (!confirm("Your accumulated study time will be erased. Continue?")) return;
+    if (!confirm("Final confirmation: Are you sure you want to reset?")) return;
+
+    totalSeconds = 0;
+    running = false;
+    lastStart = null;
+    pausedAt = null;
+
+    saveState();
+    updateUI();
+}
+
+$("startBtn").onclick = startTimer;
+$("pauseBtn").onclick = pauseTimer;
+$("resumeBtn").onclick = resumeTimer;
+$("resetBtn").onclick = resetTimer;
+
+$("decreaseMode").onchange = event => {
+    decreaseMode = Number(event.target.value) === 0.5 ? 0.5 : 1;
+    saveState();
+};
+
+function updateUI() {
+    const current = getCurrentSeconds();
+
+    $("timer").textContent = formatTime(current);
+    $("totalDisplay").textContent = formatTime(current);
+
+    $("startBtn").disabled = running || !!pausedAt;
+    $("pauseBtn").disabled = !running;
+    $("resumeBtn").disabled = running || !pausedAt;
+
+    $("status").textContent =
+        running ? "STUDYING" :
+        pausedAt ? "PAUSED" : "READY";
+
+    updatePhoto(current);
+}
+
+function sortedPhotos() {
+    return [...photos].sort((a, b) =>
+        a.milestone - b.milestone
+    );
+}
+
+function getActivePhoto(seconds) {
+    let active = null;
+
+    for (const photo of sortedPhotos()) {
+        if (photo.milestone * 60 <= seconds) {
+            active = photo;
+        }
+    }
+
+    return active;
+}
+
+function getNextPhoto(seconds) {
+    return sortedPhotos().find(photo =>
+        photo.milestone * 60 > seconds
+    ) || null;
+}
+
+async function resolvePhotoURL(photo) {
+    if (photo.source === "url") return photo.url;
+
+    const blob = await getImage(photo.id);
+
+    if (!blob) return null;
+
+    return URL.createObjectURL(blob);
+}
+
+async function updatePhoto(seconds) {
+    const list = sortedPhotos();
+    const active = getActivePhoto(seconds);
+    const next = getNextPhoto(seconds);
+
+    $("milestoneDisplay").textContent =
+        active ? formatTime(active.milestone * 60) : "-";
+
+    $("nextDisplay").textContent =
+        next ? formatTime(next.milestone * 60) : "Complete";
+
+    $("nextMilestone").textContent =
+        next ? "Next: " + formatTime(next.milestone * 60) :
+        "All milestones reached";
+
+    if (!active) {
+        $("mainPhoto").classList.add("hidden");
+        $("photoPlaceholder").classList.remove("hidden");
+        $("photoPlaceholder").textContent =
+            list.length ? "Keep studying to unlock your first photo" :
+            "Add a photo in Settings";
+
+        $("photoTitle").textContent = "No active photo";
+        $("progress").style.width = "0%";
+
+        if (currentObjectURL) {
+            URL.revokeObjectURL(currentObjectURL);
+            currentObjectURL = null;
+        }
+
+        displayedPhotoId = null;
+        return;
+    }
+
+    const progressStart = active.milestone * 60;
+    const progressEnd = next ? next.milestone * 60 :
+        progressStart + 3600;
+
+    const progress = next
+        ? Math.max(0, Math.min(100,
+            (seconds - progressStart) /
+            (progressEnd - progressStart) * 100))
+        : 100;
+
+    $("progress").style.width = progress + "%";
+    $("photoTitle").textContent = active.name;
+
+    $("mainPhoto").style.objectFit =
+        active.displayMode === "cover" ? "cover" :
+        active.displayMode === "original" ? "contain" : "contain";
+
+    $("mainPhoto").style.objectPosition =
+        active.position || "center";
+
+    if (displayedPhotoId === active.id) return;
+
+    displayedPhotoId = active.id;
+
+    const oldURL = currentObjectURL;
+    currentObjectURL = null;
+
+    const url = await resolvePhotoURL(active);
+
+    if (displayedPhotoId !== active.id) {
+        if (url && url.startsWith("blob:")) URL.revokeObjectURL(url);
+        return;
+    }
+
+    if (!url) {
+        $("mainPhoto").classList.add("hidden");
+        $("photoPlaceholder").classList.remove("hidden");
+        $("photoPlaceholder").textContent = "Image unavailable";
+        return;
+    }
+
+    $("mainPhoto").style.opacity = "0";
+
+    $("mainPhoto").onload = () => {
+        $("mainPhoto").classList.remove("hidden");
+        $("photoPlaceholder").classList.add("hidden");
+
+        requestAnimationFrame(() => {
+            $("mainPhoto").style.opacity = "1";
+        });
+    };
+
+    $("mainPhoto").onerror = () => {
+        $("mainPhoto").classList.add("hidden");
+        $("photoPlaceholder").classList.remove("hidden");
+        $("photoPlaceholder").textContent = "Image unavailable";
+    };
+
+    $("mainPhoto").src = url;
+
+    if (oldURL && oldURL.startsWith("blob:")) {
+        URL.revokeObjectURL(oldURL);
+    }
+
+    if (url.startsWith("blob:")) {
+        currentObjectURL = url;
+    }
+}
+
+$("fileInput").onchange = async event => {
+    const files = Array.from(event.target.files || []);
+
+    for (const file of files) {
+        if (!file.type.startsWith("image/")) continue;
+
+        try {
+            const id = makeId();
+
+            await saveImage(id, file);
+
+            photos.push({
+                id,
+                name: file.name,
+                source: "idb",
+                milestone: 0,
+                displayMode: "contain",
+                position: "center"
+            });
+
+        } catch (error) {
+            alert("Could not save image: " + file.name);
+            console.error(error);
+        }
+    }
+
+    saveState();
+    renderPhotoList();
+    updateUI();
+
+    event.target.value = "";
+};
+
+$("addUrlBtn").onclick = async () => {
+    const url = $("imageUrl").value.trim();
+
+    if (!url) {
+        alert("Please enter an image URL.");
+        return;
+    }
+
+    if (!/^https?:\/\//i.test(url)) {
+        alert("Please enter a valid HTTP or HTTPS URL.");
+        return;
+    }
+
+    const image = new Image();
+
+    image.onload = () => {
+        const name = url.split("/").pop().split("?")[0] || "Remote image";
+
+        photos.push({
+            id: makeId(),
+            name,
+            source: "url",
+            url,
+            milestone: 0,
+            displayMode: "contain",
+            position: "center"
+        });
+
+        saveState();
+        renderPhotoList();
+        updateUI();
+
+        $("imageUrl").value = "";
+    };
+
+    image.onerror = () => {
+        alert("Could not load this image URL. Check the URL and try again.");
+    };
+
+    image.src = url;
+};
+
+function renderPhotoList() {
+    const list = $("photoList");
+    list.innerHTML = "";
+
+    if (!photos.length) {
+        list.innerHTML =
+            '<p class="hint">No photos added yet.</p>';
+        return;
+    }
+
+    for (const photo of photos) {
+        const item = document.createElement("div");
+        item.className = "photo-item";
+
+        const header = document.createElement("div");
+        header.className = "photo-item-header";
+
+        const img = document.createElement("img");
+        img.className = "photo-thumb";
+        img.alt = "";
+
+        const name = document.createElement("div");
+        name.className = "photo-name";
+        name.textContent = photo.name;
+
+                header.append(img, name);
+
+        const fields = document.createElement("div");
+        fields.className = "photo-fields";
+
+        const milestoneLabel = document.createElement("label");
+        milestoneLabel.textContent = "Milestone (minutes)";
+
+        const milestoneInput = document.createElement("input");
+        milestoneInput.type = "number";
+        milestoneInput.min = "0";
+        milestoneInput.step = "1";
+        milestoneInput.value = photo.milestone;
+
+        milestoneLabel.append(milestoneInput);
+
+        const modeLabel = document.createElement("label");
+        modeLabel.textContent = "Display Mode";
+
+        const modeSelect = document.createElement("select");
+
+        const modes = [
+            ["contain", "Contain"],
+            ["cover", "Cover"],
+            ["original", "Original"]
+        ];
+
+        for (const [value, text] of modes) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = text;
+            modeSelect.append(option);
+        }
+
+        modeSelect.value = photo.displayMode || "contain";
+        modeLabel.append(modeSelect);
+
+        const positionLabel = document.createElement("label");
+        positionLabel.textContent = "Position";
+
+        const positionSelect = document.createElement("select");
+
+        const positions = [
+            "center", "top", "bottom", "left", "right",
+            "top left", "top right", "bottom left", "bottom right"
+        ];
+
+        for (const value of positions) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent =
+                value.replace(/\b\w/g, c => c.toUpperCase());
+            positionSelect.append(option);
+        }
+
+        positionSelect.value = photo.position || "center";
+        positionLabel.append(positionSelect);
+
+        const hintLabel = document.createElement("div");
+        hintLabel.className = "hint";
+        hintLabel.style.gridColumn = "1 / -1";
+
+        function updateHint() {
+            hintLabel.textContent =
+                modeSelect.value === "contain"
+                    ? "Recommended for portrait photos. Shows the entire image."
+                    : modeSelect.value === "cover"
+                    ? "Recommended for landscape photos. Fills the frame but may crop edges."
+                    : "Recommended for nearly square photos. Preserves the original aspect ratio.";
+        }
+
+        updateHint();
+
+        modeSelect.onchange = () => {
+            photo.displayMode = modeSelect.value;
+            updateHint();
+            saveState();
+            updateUI();
+        };
+
+        fields.append(
+            milestoneLabel,
+            modeLabel,
+            positionLabel,
+            hintLabel
+        );
+
+        const actions = document.createElement("div");
+        actions.className = "photo-actions";
+
+        const up = document.createElement("button");
+        up.className = "secondary";
+        up.textContent = "Move Up";
+        up.onclick = () => movePhoto(photo.id, -1);
+
+        const down = document.createElement("button");
+        down.className = "secondary";
+        down.textContent = "Move Down";
+        down.onclick = () => movePhoto(photo.id, 1);
+
+        const remove = document.createElement("button");
+        remove.className = "danger";
+        remove.textContent = "Delete";
+        remove.onclick = () => removePhoto(photo.id);
+
+        actions.append(up, down, remove);
+
+        item.append(header, fields, actions);
+
+        milestoneInput.onchange = () => {
+            photo.milestone = Math.max(
+                0, Number(milestoneInput.value) || 0
+            );
+
+            saveState();
+            updateUI();
+        };
+
+        positionSelect.onchange = () => {
+            photo.position = positionSelect.value;
+            saveState();
+            updateUI();
+        };
+
+        list.append(item);
+
+        resolvePhotoURL(photo).then(url => {
+            if (url) {
+                img.src = url;
+            }
+        });
+    }
+}
+
+async function movePhoto(id, direction) {
+    const index = photos.findIndex(p => p.id === id);
+    const target = index + direction;
+
+    if (target < 0 || target >= photos.length) return;
+
+    [photos[index], photos[target]] =
+        [photos[target], photos[index]];
+
+    saveState();
+    renderPhotoList();
+    updateUI();
+}
+
+async function removePhoto(id) {
+    if (!confirm("Delete this photo?")) return;
+
+    const photo = photos.find(p => p.id === id);
+
+    if (photo && photo.source === "idb") {
+        await deleteImage(id);
+    }
+
+    photos = photos.filter(p => p.id !== id);
+
+    saveState();
+    renderPhotoList();
+
+    displayedPhotoId = null;
+    updateUI();
+}
+
+$("settingsToggle").onclick = () => {
+    $("settingsPanel").classList.toggle("hidden");
+
+    $("settingsToggle").textContent =
+        $("settingsPanel").classList.contains("hidden")
+            ? "Settings" : "Close Settings";
+};
+
+$("debugToggle").onchange = event => {
+    $("debugPanel").classList.toggle(
+        "hidden", !event.target.checked
+    );
+};
+
+function changeDebugTime(amount) {
+    if (running) {
+        totalSeconds = getCurrentSeconds();
+        lastStart = Date.now();
+    }
+
+    totalSeconds = Math.max(0, totalSeconds + amount);
+
+    saveState();
+    updateUI();
+}
+
+$("debugAdd").onclick = () => {
+    const amount = Math.max(1, Number($("debugAmount").value) || 1);
+    changeDebugTime(amount * 60);
+};
+
+$("debugSubtract").onclick = () => {
+    const amount = Math.max(1, Number($("debugAmount").value) || 1);
+    changeDebugTime(-amount * 60);
+};
+
+$("debugStage").onclick = () => {
+    const list = sortedPhotos();
+    if (!list.length) return;
+
+    const current = getActivePhoto(getCurrentSeconds());
+    const index = current
+        ? list.findIndex(p => p.id === current.id)
+        : -1;
+
+    const next = list[Math.min(index + 1, list.length - 1)];
+
+    if (next) {
+        if (running) {
+            totalSeconds = getCurrentSeconds();
+            lastStart = Date.now();
+        }
+
+        totalSeconds = Math.max(
+            totalSeconds,
+            next.milestone * 60
+        );
+
+        saveState();
+        updateUI();
+    }
+};
+
+$("exportBtn").onclick = async () => {
+    const backup = {
+        settings: {
+            totalSeconds,
+            running,
+            lastStart,
+            pausedAt,
+            decreaseMode,
+            photos
+        },
+        images: []
+    };
+
+    for (const photo of photos) {
+        if (photo.source !== "idb") continue;
+
+        const blob = await getImage(photo.id);
+        if (!blob) continue;
+
+        const dataURL = await new Promise(resolve => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.readAsDataURL(blob);
+        });
+
+        backup.images.push({
+            id: photo.id,
+            dataURL
+        });
+    }
+
+    const blob = new Blob(
+        [JSON.stringify(backup)],
+        { type: "application/json" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = "study-timer-backup.json";
+    a.click();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+$("importBtn").onclick = () => $("backupInput").click();
+
+$("backupInput").onchange = async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    try {
+        const backup = JSON.parse(await file.text());
+
+        if (!backup.settings ||
+            !Array.isArray(backup.settings.photos) ||
+            !Array.isArray(backup.images)) {
+            throw new Error("Invalid backup file");
+        }
+
+        if (!confirm("Import backup? Current timer settings and photos will be replaced.")) {
+            return;
+        }
+
+        const settings = backup.settings;
+
+        for (const photo of photos) {
+            if (photo.source === "idb") {
+                await deleteImage(photo.id);
+            }
+        }
+
+        for (const image of backup.images) {
+            const response = await fetch(image.dataURL);
+            const blob = await response.blob();
+            await saveImage(image.id, blob);
+        }
+
+        totalSeconds = Math.max(0, Number(settings.totalSeconds) || 0);
+        running = !!settings.running;
+        lastStart = settings.lastStart || null;
+        pausedAt = settings.pausedAt || null;
+        decreaseMode = settings.decreaseMode === 0.5 ? 0.5 : 1;
+        photos = settings.photos;
+
+        if (running && !lastStart) running = false;
+
+        $("decreaseMode").value = String(decreaseMode);
+
+        saveState();
+        renderPhotoList();
+
+        displayedPhotoId = null;
+        updateUI();
+
+        alert("Backup imported successfully.");
+
+    } catch (error) {
+        alert("Could not import backup: " + error.message);
+    }
+
+    event.target.value = "";
+};
+
+async function initialize() {
+    loadState();
+
+    try {
+        await openDatabase();
+    } catch (error) {
+        alert("IndexedDB could not be opened. Photo storage may not work.");
+        console.error(error);
+    }
+
+    renderPhotoList();
+    updateUI();
+
+    setInterval(updateUI, 250);
+    setInterval(saveState, 5000);
+}
+
+initialize();
+
+window.addEventListener("beforeunload", saveState);
+</script>
+</body>
+</html>
