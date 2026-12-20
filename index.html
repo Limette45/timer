@@ -91,15 +91,6 @@ button:disabled {
     margin-top: 23px;
 }
 
-.mode-area {
-    margin-top: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    font-size: 13px;
-}
-
 select, input {
     border: 1px solid #d7ddd6;
     border-radius: 6px;
@@ -325,14 +316,6 @@ footer {
             <button id="toggleRunBtn" class="secondary" disabled>⭐ Pause</button>
             <button id="resetBtn" class="danger">Reset</button>
         </div>
-
-        <div class="mode-area">
-            <label for="decreaseMode">Decrease Mode</label>
-            <select id="decreaseMode">
-                <option value="1">x1</option>
-                <option value="0.5">x0.5</option>
-            </select>
-        </div>
     </section>
 
     <section class="photo-section">
@@ -444,7 +427,6 @@ let totalSeconds = 0;
 let running = false;
 let lastStart = null;
 let pausedAt = null;
-let decreaseMode = 1;
 let displayedPhotoId = null;
 let currentObjectURL = null;
 
@@ -456,7 +438,6 @@ function saveState() {
         running,
         lastStart,
         pausedAt,
-        decreaseMode,
         photos
     }));
 }
@@ -470,14 +451,11 @@ function loadState() {
         running = !!data.running;
         lastStart = data.lastStart || null;
         pausedAt = data.pausedAt || null;
-        decreaseMode = data.decreaseMode === 0.5 ? 0.5 : 1;
         photos = Array.isArray(data.photos) ? data.photos : [];
 
         if (running && !lastStart) {
             running = false;
         }
-
-        $("decreaseMode").value = String(decreaseMode);
     } catch (error) {
         console.error(error);
     }
@@ -554,14 +532,6 @@ function getCurrentSeconds() {
             Math.max(0, (Date.now() - lastStart) / 1000);
     }
 
-    if (pausedAt) {
-        return Math.max(
-            0,
-            totalSeconds -
-                Math.max(0, (Date.now() - pausedAt) / 1000) * decreaseMode
-        );
-    }
-
     return totalSeconds;
 }
 
@@ -602,7 +572,6 @@ function pauseTimer() {
 function resumeTimer() {
     if (running || !pausedAt) return;
 
-    totalSeconds = getCurrentSeconds();
     pausedAt = null;
     running = true;
     lastStart = Date.now();
@@ -635,11 +604,6 @@ $("toggleRunBtn").onclick = () => {
 };
 $("resetBtn").onclick = resetTimer;
 
-$("decreaseMode").onchange = event => {
-    decreaseMode = Number(event.target.value) === 0.5 ? 0.5 : 1;
-    saveState();
-};
-
 function updateUI() {
     const current = getCurrentSeconds();
 
@@ -649,7 +613,7 @@ function updateUI() {
     $("startBtn").disabled = running || !!pausedAt;
     $("toggleRunBtn").disabled = !running && !pausedAt;
     $("toggleRunBtn").textContent =
-        running ? "⭐ Pause" : "⭐ Redo";
+        running ? "⭐ Pause" : "⭐ Resume";
 
     $("status").textContent =
         running ? "STUDYING" :
@@ -1138,7 +1102,6 @@ $("exportBtn").onclick = async () => {
             running,
             lastStart,
             pausedAt,
-            decreaseMode,
             photos
         },
         images: []
@@ -1214,12 +1177,9 @@ $("backupInput").onchange = async event => {
         running = !!settings.running;
         lastStart = settings.lastStart || null;
         pausedAt = settings.pausedAt || null;
-        decreaseMode = settings.decreaseMode === 0.5 ? 0.5 : 1;
         photos = settings.photos;
 
         if (running && !lastStart) running = false;
-
-        $("decreaseMode").value = String(decreaseMode);
 
         saveState();
         renderPhotoList();
