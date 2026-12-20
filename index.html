@@ -322,8 +322,7 @@ footer {
 
         <div class="controls">
             <button id="startBtn">Start</button>
-            <button id="pauseBtn" class="secondary" disabled>Pause</button>
-            <button id="resumeBtn" class="secondary" disabled>Resume</button>
+            <button id="toggleRunBtn" class="secondary" disabled>⭐ Pause</button>
             <button id="resetBtn" class="danger">Reset</button>
         </div>
 
@@ -550,10 +549,20 @@ function makeId() {
 }
 
 function getCurrentSeconds() {
-    if (!running || !lastStart) return totalSeconds;
+    if (running && lastStart) {
+        return totalSeconds +
+            Math.max(0, (Date.now() - lastStart) / 1000);
+    }
 
-    return totalSeconds +
-        Math.max(0, (Date.now() - lastStart) / 1000);
+    if (pausedAt) {
+        return Math.max(
+            0,
+            totalSeconds -
+                Math.max(0, (Date.now() - pausedAt) / 1000) * decreaseMode
+        );
+    }
+
+    return totalSeconds;
 }
 
 function formatTime(seconds) {
@@ -593,14 +602,7 @@ function pauseTimer() {
 function resumeTimer() {
     if (running || !pausedAt) return;
 
-    const pauseDuration =
-        Math.max(0, (Date.now() - pausedAt) / 1000);
-
-    totalSeconds = Math.max(
-        0,
-        totalSeconds - pauseDuration * decreaseMode
-    );
-
+    totalSeconds = getCurrentSeconds();
     pausedAt = null;
     running = true;
     lastStart = Date.now();
@@ -624,8 +626,13 @@ async function resetTimer() {
 }
 
 $("startBtn").onclick = startTimer;
-$("pauseBtn").onclick = pauseTimer;
-$("resumeBtn").onclick = resumeTimer;
+$("toggleRunBtn").onclick = () => {
+    if (running) {
+        pauseTimer();
+    } else if (pausedAt) {
+        resumeTimer();
+    }
+};
 $("resetBtn").onclick = resetTimer;
 
 $("decreaseMode").onchange = event => {
@@ -640,8 +647,9 @@ function updateUI() {
     $("totalDisplay").textContent = formatTime(current);
 
     $("startBtn").disabled = running || !!pausedAt;
-    $("pauseBtn").disabled = !running;
-    $("resumeBtn").disabled = running || !pausedAt;
+    $("toggleRunBtn").disabled = !running && !pausedAt;
+    $("toggleRunBtn").textContent =
+        running ? "⭐ Pause" : "⭐ Resume";
 
     $("status").textContent =
         running ? "STUDYING" :
@@ -732,8 +740,7 @@ async function updatePhoto(seconds) {
     $("photoTitle").textContent = active.name;
 
     $("mainPhoto").style.objectFit =
-        active.displayMode === "cover" ? "cover" :
-        active.displayMode === "original" ? "contain" : "contain";
+        active.displayMode === "cover" ? "cover" : "contain";
 
     $("mainPhoto").style.objectPosition =
         active.position || "center";
@@ -910,8 +917,7 @@ function renderPhotoList() {
 
         const modes = [
             ["contain", "Contain"],
-            ["cover", "Cover"],
-            ["original", "Original"]
+            ["cover", "Cover"]
         ];
 
         for (const [value, text] of modes) {
@@ -921,7 +927,8 @@ function renderPhotoList() {
             modeSelect.append(option);
         }
 
-        modeSelect.value = photo.displayMode || "contain";
+        modeSelect.value =
+            photo.displayMode === "cover" ? "cover" : "contain";
         modeLabel.append(modeSelect);
 
         const positionLabel = document.createElement("label");
@@ -953,9 +960,7 @@ function renderPhotoList() {
             hintLabel.textContent =
                 modeSelect.value === "contain"
                     ? "Recommended for portrait photos. Shows the entire image."
-                    : modeSelect.value === "cover"
-                    ? "Recommended for landscape photos. Fills the frame but may crop edges."
-                    : "Recommended for nearly square photos. Preserves the original aspect ratio.";
+                    : "Recommended for landscape photos. Fills the frame but may crop edges.";
         }
 
         updateHint();
