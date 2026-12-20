@@ -613,7 +613,7 @@ function updateUI() {
     $("startBtn").disabled = running || !!pausedAt;
     $("toggleRunBtn").disabled = !running && !pausedAt;
     $("toggleRunBtn").textContent =
-        running ? "⭐ Pause" : "⭐ Resume";
+        running ? "⭐ Pause" : "⭐ Redo";
 
     $("status").textContent =
         running ? "STUDYING" :
