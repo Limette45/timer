@@ -869,7 +869,14 @@ $("addUrlBtn").onclick = async () => {
     image.src = url;
 };
 
+let thumbnailObjectURLs = [];
+
 function renderPhotoList() {
+    for (const url of thumbnailObjectURLs) {
+        URL.revokeObjectURL(url);
+    }
+    thumbnailObjectURLs = [];
+
     const list = $("photoList");
     list.innerHTML = "";
 
@@ -1021,6 +1028,9 @@ function renderPhotoList() {
         resolvePhotoURL(photo).then(url => {
             if (url) {
                 img.src = url;
+                if (url.startsWith("blob:")) {
+                    thumbnailObjectURLs.push(url);
+                }
             }
         });
     }
