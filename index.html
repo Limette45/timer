@@ -67,6 +67,13 @@ button:disabled {
     padding: 30px 20px;
     border-radius: 13px;
     margin-bottom: 18px;
+    border: 2px solid transparent;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.timer-card.paused {
+    border-color: #d39b38;
+    box-shadow: 0 0 0 3px rgba(211, 155, 56, .14);
 }
 
 #timer {
@@ -355,6 +362,15 @@ footer {
     <section class="section hidden" id="settingsPanel">
         <h2>Photo Settings</h2>
 
+        <div class="settings-row">
+            <label for="photoMode">Photo Mode</label>
+            <select id="photoMode">
+                <option value="milestone">Milestone Mode</option>
+                <option value="random">Random Mode</option>
+            </select>
+        </div>
+
+        <div id="milestoneSettings">
         <div class="upload-area">
             <input type="file" id="fileInput" accept="image/*" multiple>
         </div>
@@ -380,6 +396,27 @@ footer {
         <div style="margin-top:25px">
             <h2>Milestones</h2>
             <div id="photoList"></div>
+        </div>
+        </div>
+
+        <div id="randomSettings" class="hidden">
+            <div class="settings-row">
+                <label for="randomInterval">Random interval (minutes)</label>
+                <input type="number" id="randomInterval" min="1" step="1" value="30" style="width:110px">
+            </div>
+            <div class="hint">
+                Photos from Milestone Mode are automatically included as random candidates.
+                Photos added here are used only in Random Mode.
+            </div>
+            <div class="upload-area" style="margin-top:15px">
+                <input type="file" id="randomFileInput" accept="image/*" multiple>
+            </div>
+            <div class="url-area">
+                <input id="randomImageUrl" type="url" placeholder="https://raw.githubusercontent.com/...">
+                <button id="addRandomUrlBtn">Add</button>
+            </div>
+            <div class="hint">Random Mode photos</div>
+            <div id="randomPhotoList" style="margin-top:12px"></div>
         </div>
 
         <button class="secondary" id="exportBtn">Export Backup</button>
@@ -423,6 +460,11 @@ const STORAGE_KEY = "study_timer_v1";
 
 let db;
 let photos = [];
+let randomPhotos = [];
+let photoMode = "milestone";
+let randomInterval = 30;
+let randomIntervalIndex = -1;
+let currentRandomPhotoId = null;
 let totalSeconds = 0;
 let running = false;
 let lastStart = null;
@@ -438,7 +480,12 @@ function saveState() {
         running,
         lastStart,
         pausedAt,
-        photos
+        photos,
+        randomPhotos,
+        photoMode,
+        randomInterval,
+        randomIntervalIndex,
+        currentRandomPhotoId
     }));
 }
 
@@ -452,6 +499,11 @@ function loadState() {
         lastStart = data.lastStart || null;
         pausedAt = data.pausedAt || null;
         photos = Array.isArray(data.photos) ? data.photos : [];
+        randomPhotos = Array.isArray(data.randomPhotos) ? data.randomPhotos : [];
+        photoMode = data.photoMode === "random" ? "random" : "milestone";
+        randomInterval = Math.max(1, Number(data.randomInterval) || 30);
+        randomIntervalIndex = Number.isInteger(data.randomIntervalIndex) ? data.randomIntervalIndex : -1;
+        currentRandomPhotoId = data.currentRandomPhotoId || null;
 
         if (running && !lastStart) {
             running = false;
@@ -619,7 +671,18 @@ function updateUI() {
         running ? "STUDYING" :
         pausedAt ? "PAUSED" : "READY";
 
-    updatePhoto(current);
+    document.querySelector(".timer-card").classList.toggle(
+        "paused", !running && !!pausedAt
+    );
+
+    $("milestoneSettings").classList.toggle("hidden", photoMode !== "milestone");
+    $("randomSettings").classList.toggle("hidden", photoMode !== "random");
+
+    if (photoMode === "random") {
+        updateRandomPhoto(current);
+    } else {
+        updatePhoto(current);
+    }
 }
 
 function sortedPhotos() {
@@ -654,6 +717,107 @@ async function resolvePhotoURL(photo) {
     if (!blob) return null;
 
     return URL.createObjectURL(blob);
+}
+
+function getRandomCandidates() {
+    const combined = [...photos, ...randomPhotos];
+    const seen = new Set();
+    return combined.filter(photo => {
+        if (seen.has(photo.id)) return false;
+        seen.add(photo.id);
+        return true;
+    });
+}
+
+function chooseRandomPhoto() {
+    const candidates = getRandomCandidates();
+    if (!candidates.length) {
+        currentRandomPhotoId = null;
+        return null;
+    }
+
+    let choices = candidates.filter(photo => photo.id !== currentRandomPhotoId);
+    if (!choices.length) choices = candidates;
+
+    const chosen = choices[Math.floor(Math.random() * choices.length)];
+    currentRandomPhotoId = chosen.id;
+    return chosen;
+}
+
+async function updateRandomPhoto(seconds) {
+    const intervalSeconds = Math.max(1, randomInterval) * 60;
+    const intervalIndex = Math.floor(seconds / intervalSeconds);
+    const candidates = getRandomCandidates();
+
+    $("milestoneDisplay").textContent = "Random";
+    $("nextDisplay").textContent = formatTime((intervalIndex + 1) * intervalSeconds);
+    $("nextMilestone").textContent =
+        "Next random photo: " + formatTime((intervalIndex + 1) * intervalSeconds);
+    $("progress").style.width =
+        ((seconds % intervalSeconds) / intervalSeconds * 100) + "%";
+
+    if (!candidates.length) {
+        $("mainPhoto").classList.add("hidden");
+        $("photoPlaceholder").classList.remove("hidden");
+        $("photoPlaceholder").textContent = "Add photos in Random Mode settings";
+        $("photoTitle").textContent = "No photo";
+        displayedPhotoId = null;
+        currentRandomPhotoId = null;
+        randomIntervalIndex = intervalIndex;
+        return;
+    }
+
+    if (randomIntervalIndex !== intervalIndex) {
+        randomIntervalIndex = intervalIndex;
+        chooseRandomPhoto();
+        saveState();
+    }
+
+    let active = candidates.find(photo => photo.id === currentRandomPhotoId);
+    if (!active) {
+        active = chooseRandomPhoto();
+        saveState();
+    }
+
+    $("photoTitle").textContent = active.name;
+    $("mainPhoto").style.objectFit =
+        active.displayMode === "cover" ? "cover" : "contain";
+    $("mainPhoto").style.objectPosition = active.position || "center";
+
+    if (displayedPhotoId === active.id) return;
+    displayedPhotoId = active.id;
+
+    const oldURL = currentObjectURL;
+    currentObjectURL = null;
+    const url = await resolvePhotoURL(active);
+
+    if (displayedPhotoId !== active.id) {
+        if (url && url.startsWith("blob:")) URL.revokeObjectURL(url);
+        return;
+    }
+
+    if (!url) {
+        $("mainPhoto").classList.add("hidden");
+        $("photoPlaceholder").classList.remove("hidden");
+        $("photoPlaceholder").textContent = "Image unavailable";
+        return;
+    }
+
+    $("mainPhoto").style.opacity = "0";
+    $("mainPhoto").onload = () => {
+        $("mainPhoto").classList.remove("hidden");
+        $("photoPlaceholder").classList.add("hidden");
+        requestAnimationFrame(() => $("mainPhoto").style.opacity = "1");
+    };
+    $("mainPhoto").onerror = () => {
+        $("mainPhoto").classList.add("hidden");
+        $("photoPlaceholder").classList.remove("hidden");
+        $("photoPlaceholder").textContent = "Image unavailable";
+    };
+    $("mainPhoto").src = url;
+
+    if (oldURL && oldURL.startsWith("blob:")) URL.revokeObjectURL(oldURL);
+    if (url.startsWith("blob:")) currentObjectURL = url;
 }
 
 async function updatePhoto(seconds) {
@@ -832,6 +996,118 @@ $("addUrlBtn").onclick = async () => {
 
     image.src = url;
 };
+
+$("photoMode").onchange = () => {
+    photoMode = $("photoMode").value;
+    displayedPhotoId = null;
+    saveState();
+    updateUI();
+};
+
+$("randomInterval").onchange = () => {
+    randomInterval = Math.max(1, Number($("randomInterval").value) || 30);
+    randomIntervalIndex = -1;
+    currentRandomPhotoId = null;
+    displayedPhotoId = null;
+    saveState();
+    updateUI();
+};
+
+$("randomFileInput").onchange = async event => {
+    const files = Array.from(event.target.files || []);
+    for (const file of files) {
+        if (!file.type.startsWith("image/")) continue;
+        try {
+            const id = makeId();
+            await saveImage(id, file);
+            randomPhotos.push({
+                id, name: file.name, source: "idb",
+                displayMode: "contain", position: "center"
+            });
+        } catch (error) {
+            alert("Could not save image: " + file.name);
+            console.error(error);
+        }
+    }
+    saveState();
+    renderRandomPhotoList();
+    updateUI();
+    event.target.value = "";
+};
+
+$("addRandomUrlBtn").onclick = () => {
+    const url = $("randomImageUrl").value.trim();
+    if (!url) {
+        alert("Please enter an image URL.");
+        return;
+    }
+    if (!/^https?:\/\//i.test(url)) {
+        alert("Please enter a valid HTTP or HTTPS URL.");
+        return;
+    }
+    const image = new Image();
+    image.onload = () => {
+        const name = url.split("/").pop().split("?")[0] || "Remote image";
+        randomPhotos.push({
+            id: makeId(), name, source: "url", url,
+            displayMode: "contain", position: "center"
+        });
+        saveState();
+        renderRandomPhotoList();
+        updateUI();
+        $("randomImageUrl").value = "";
+    };
+    image.onerror = () => alert("Could not load this image URL. Check the URL and try again.");
+    image.src = url;
+};
+
+function renderRandomPhotoList() {
+    const list = $("randomPhotoList");
+    list.innerHTML = "";
+    if (!randomPhotos.length) {
+        list.innerHTML = '<p class="hint">No Random Mode-only photos added.</p>';
+        return;
+    }
+    for (const photo of randomPhotos) {
+        const item = document.createElement("div");
+        item.className = "photo-item";
+        const header = document.createElement("div");
+        header.className = "photo-item-header";
+        const img = document.createElement("img");
+        img.className = "photo-thumb";
+        img.alt = "";
+        const name = document.createElement("div");
+        name.className = "photo-name";
+        name.textContent = photo.name;
+        header.append(img, name);
+        const remove = document.createElement("button");
+        remove.className = "danger";
+        remove.textContent = "Delete";
+        remove.onclick = async () => {
+            if (!confirm("Delete this Random Mode photo?")) return;
+            if (photo.source === "idb") await deleteImage(photo.id);
+            randomPhotos = randomPhotos.filter(p => p.id !== photo.id);
+            if (currentRandomPhotoId === photo.id) {
+                currentRandomPhotoId = null;
+                displayedPhotoId = null;
+            }
+            saveState();
+            renderRandomPhotoList();
+            updateUI();
+        };
+        const actions = document.createElement("div");
+        actions.className = "photo-actions";
+        actions.append(remove);
+        item.append(header, actions);
+        list.append(item);
+        resolvePhotoURL(photo).then(url => {
+            if (url) {
+                img.src = url;
+                if (url.startsWith("blob:")) thumbnailObjectURLs.push(url);
+            }
+        });
+    }
+}
 
 let thumbnailObjectURLs = [];
 
@@ -1102,12 +1378,17 @@ $("exportBtn").onclick = async () => {
             running,
             lastStart,
             pausedAt,
-            photos
+            photos,
+            randomPhotos,
+            photoMode,
+            randomInterval,
+            randomIntervalIndex,
+            currentRandomPhotoId
         },
         images: []
     };
 
-    for (const photo of photos) {
+    for (const photo of [...photos, ...randomPhotos]) {
         if (photo.source !== "idb") continue;
 
         const blob = await getImage(photo.id);
@@ -1161,7 +1442,7 @@ $("backupInput").onchange = async event => {
 
         const settings = backup.settings;
 
-        for (const photo of photos) {
+        for (const photo of [...photos, ...randomPhotos]) {
             if (photo.source === "idb") {
                 await deleteImage(photo.id);
             }
@@ -1178,11 +1459,19 @@ $("backupInput").onchange = async event => {
         lastStart = settings.lastStart || null;
         pausedAt = settings.pausedAt || null;
         photos = settings.photos;
+        randomPhotos = Array.isArray(settings.randomPhotos) ? settings.randomPhotos : [];
+        photoMode = settings.photoMode === "random" ? "random" : "milestone";
+        randomInterval = Math.max(1, Number(settings.randomInterval) || 30);
+        randomIntervalIndex = Number.isInteger(settings.randomIntervalIndex) ? settings.randomIntervalIndex : -1;
+        currentRandomPhotoId = settings.currentRandomPhotoId || null;
 
         if (running && !lastStart) running = false;
 
         saveState();
         renderPhotoList();
+        renderRandomPhotoList();
+        $("photoMode").value = photoMode;
+        $("randomInterval").value = randomInterval;
 
         displayedPhotoId = null;
         updateUI();
@@ -1207,6 +1496,9 @@ async function initialize() {
     }
 
     renderPhotoList();
+    renderRandomPhotoList();
+    $("photoMode").value = photoMode;
+    $("randomInterval").value = randomInterval;
     updateUI();
 
     setInterval(updateUI, 250);
